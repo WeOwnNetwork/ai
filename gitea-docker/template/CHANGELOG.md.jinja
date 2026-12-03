@@ -80,6 +80,14 @@ and this project adheres to [#WeOwnVer](../docs/VERSIONING_WEOWNVER.md).
 
 ### Fixed
 
+- **Gitea no longer runs out of process slots (2026-12-03).** `infisical run` is the
+  container's PID 1 and never reaps orphaned children, so every finished `git` call and
+  every SSH connection attempt left a zombie. After four months they filled the container's
+  `pids.max` and every repo page returned 500 (`fork/exec /usr/bin/git: resource
+  temporarily unavailable`). The `gitea` service now sets `init: true`, so Docker's init
+  is PID 1 and reaps them. Applied to the live `git` instance by hand on 2026-12-03; this
+  makes the next deploy keep it.
+
 - Docs: admin SSH is limited to `ssh_source_cidrs` on `admin_ssh_port` (the droplet's sshd), which **defaults to open to all**; the README said "operator CIDRs only", and the copier help and Terraform description said "port 22".
 - Gitea image `command:` uses `/usr/bin/s6-svscan` (old `/bin` path exits 127); smoke test also probes git-over-SSH via the HOSTNAME to catch proxied DNS records that silently break `git clone`
 - Production-proven fixes ported from the live deploys (2026-07-21..24): Caddyfile empty `tls {}` removed (did not parse; Caddy never listened) and dead admin vhost dropped; host CA bundle mounted for the Infisical CLI (containers crash-looped without it); Caddy log dir bind mount; headless `infisical login --plain` pattern (bare login hangs); backup/restore aligned to `POSTGRES_*` secret names and the canonical `weown-prod-backups` bucket; health-probe retries 20->40; entrypoint wrapper 0755 for non-root hardened images

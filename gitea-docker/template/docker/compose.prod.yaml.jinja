@@ -58,6 +58,9 @@ services:
   gitea:
     image: {{ gitea_image }}
     restart: unless-stopped
+    # infisical-run is PID 1 and never reaps orphans; without an init, finished
+    # git/sshd-auth children pile up as zombies until pids.max blocks every fork.
+    init: true
     depends_on:
       db:
         condition: service_healthy
