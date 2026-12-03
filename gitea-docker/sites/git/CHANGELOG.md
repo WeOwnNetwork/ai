@@ -75,6 +75,14 @@ and this project adheres to [#WeOwnVer](../../../docs/VERSIONING_WEOWNVER.md).
 
 ### Fixed
 
+- **Gitea no longer runs out of process slots (2026-12-03).** `infisical run` is the
+  container's PID 1 and never reaps orphaned children, so every finished `git` call and
+  every SSH connection attempt left a zombie. After four months they filled the container's
+  `pids.max` and every repo page returned 500 (`fork/exec /usr/bin/git: resource
+  temporarily unavailable`). The `gitea` service now sets `init: true`, so Docker's init
+  is PID 1 and reaps them. Applied to the live `git` instance by hand on 2026-12-03; this
+  makes the next deploy keep it.
+
 - Terraform state bucket → canonical `weown-prod-state` (was legacy `weown-terraform-state`)
 - DO provider token variable renamed `minimus_token` → `do_token` (it is the DO API token, not the Minimus registry token)
 - `ssh_key_fingerprints` list aligned to the shared `weown-tofu` `/infra/shared` contract
